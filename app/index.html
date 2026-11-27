@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hamming (7,4) · Message Recovery</title>
+<style>
+:root{
+  --bg:#06090f;--panel:#0b111b;--panel2:#080e17;--line:#1a2a3d;
+  --text:#e8f0fa;--muted:#8294aa;--blue:#65adff;--blue2:#2478c9;
+  --green:#66d6a5;--amber:#e9bd70;--red:#f0808b;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans)}
+main{max-width:1060px;margin:0 auto;padding:34px 24px 50px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:36px;height:36px;border:1px solid #294866;border-radius:7px;display:grid;place-items:center;color:var(--blue);font:12px var(--mono)}
+h1{font-size:18px;letter-spacing:-.03em;margin:0;font-weight:650}
+.sub{font-size:11px;color:var(--muted);margin-top:2px}
+.tag{font:10px var(--mono);color:var(--blue);border:1px solid #294866;border-radius:4px;padding:6px 8px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:17px;min-width:0}
+h2{font-size:12px;font-weight:620;margin:0}
+.label{display:block;color:#b8c9dc;font-size:11px;margin:16px 0 7px}
+textarea{width:100%;min-height:116px;resize:vertical;background:var(--panel2);border:1px solid #29415b;border-radius:5px;padding:11px;color:var(--text);font:13px/1.5 var(--sans);outline:none}
+textarea:focus,input:focus{border-color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue);margin:8px 0 0}
+.rate{display:flex;justify-content:space-between;color:var(--muted);font:10px var(--mono)}
+.rate strong{color:var(--blue);font-weight:600}
+button{width:100%;margin-top:17px;border:1px solid var(--blue2);background:var(--blue2);color:white;border-radius:5px;padding:11px 12px;font:11px var(--mono);cursor:pointer}
+button:hover{background:#3188d7}
+.small{font-size:10px;color:var(--muted);line-height:1.55;margin:10px 0 0}
+.result{display:grid;gap:12px}
+.outcome{border:1px solid #24513f;background:#091710;border-radius:8px;padding:17px}
+.outcome-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.eyebrow{font:9px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.status{font:9px var(--mono);color:var(--green)}
+.recovered{font-size:21px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;min-height:30px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.message-box{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:13px;min-width:0}
+.message-box .eyebrow{margin-bottom:8px}
+.message{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:22px}
+.message.received{color:var(--amber)}
+.steps{border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.steps-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.step{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.num{font:10px var(--mono);color:var(--blue)}
+.step-title{font-size:11px;color:#d5e3f2}
+.step-value{font:11px var(--mono);color:var(--blue);text-align:right;overflow-wrap:anywhere}
+.blocks{border:1px solid var(--line);border-radius:7px;padding:13px}
+.blocks-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.block{padding:10px 0;border-top:1px solid var(--line)}
+.block:first-of-type{border-top:0}
+.block-name{font:10px var(--mono);color:var(--muted);margin-bottom:7px}
+.bitrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.bitcell{min-width:0}
+.bitcell span{display:block;color:var(--muted);font:8px var(--mono);text-transform:uppercase;margin-bottom:4px}
+.bitcell b{font:11px var(--mono);font-weight:500;overflow-wrap:anywhere}
+.math{border:1px solid var(--line);border-radius:7px;padding:13px}
+summary{cursor:pointer;color:#b9cce0;font-size:11px;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+.math-content{padding-top:13px;color:var(--muted);font-size:11px;line-height:1.65}
+.matrices{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:10px 0}
+.matrix-title{font:10px var(--mono);color:var(--blue);margin-bottom:6px}
+.matrix{font:10px/1.7 var(--mono);color:#d5e3f2;white-space:pre}
+.formula{font:12px var(--mono);color:#dcecff;margin:8px 0}
+.warning{font-size:10px;color:var(--muted);line-height:1.55;margin:0}
+.empty{border:1px dashed #29415b;border-radius:7px;padding:28px;text-align:center;color:var(--muted);font-size:11px}
+
+.log-panel{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:17px}
+.log-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.log-actions{display:flex;gap:8px;flex-wrap:wrap}
+.log-actions button{width:auto;margin:0;padding:8px 10px;font-size:10px}
+.log-actions .secondary{background:transparent;border-color:#29415b;color:#b9cce0}
+.log-meta{color:var(--muted);font:10px var(--mono);margin:10px 0 12px}
+.log-entry{border:1px solid var(--line);border-radius:6px;margin-top:9px;overflow:hidden}
+.log-entry summary{padding:11px 12px;gap:10px;align-items:center}
+.log-entry summary .log-summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.log-detail{border-top:1px solid var(--line);padding:12px;color:#b9cce0;font-size:10px}
+.log-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.log-detail strong{display:block;color:var(--muted);font:9px var(--mono);margin-bottom:4px}
+.log-detail code{font:10px var(--mono);overflow-wrap:anywhere;color:#dcecff}
+.log-block{padding:8px 0;border-top:1px solid var(--line);line-height:1.8}
+.log-empty{padding:18px 0;color:var(--muted);font-size:11px}
+.log-status{font:9px var(--mono);color:var(--green)}
+.log-status.bad{color:var(--amber)}
+@media(max-width:760px){.log-detail-grid{grid-template-columns:1fr 1fr}.log-head{align-items:flex-start}}
+@media(max-width:760px){main{padding:22px 13px 35px}.layout{grid-template-columns:1fr}.compare{grid-template-columns:1fr}.step{grid-template-columns:22px 1fr}.step-value{grid-column:2;text-align:left}.matrices{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <div class="mark">H(7,4)</div>
+    <div><h1>Message Recovery Terminal</h1><div class="sub">Hamming code · Error detection and correction</div></div>
+  </div>
+  <div class="tag">GF(2) / MOD 2</div>
+</header>
+
+<div class="layout">
+  <section class="panel">
+    <h2>Transmit a message</h2>
+    <label class="label" for="message">Original message</label>
+    <textarea id="message" placeholder="Type a message…">HELLO HAMMING</textarea>
+    <label class="label" for="noise">Channel distortion</label>
+    <input id="noise" type="range" min="0" max="30" step="1" value="5">
+    <div class="rate"><span>LOW NOISE</span><strong id="noiseValue">5%</strong><span>HIGH NOISE</span></div>
+    <button id="send">TRANSMIT & RECOVER</button>
+    <p class="small">The channel randomly flips transmitted bits. The receiver does not know which bits were changed; it uses the parity-check matrix to detect and correct errors.</p>
+  </section>
+
+  <section class="result" id="result">
+    <div class="empty">Your recovered message will appear here after transmission.</div>
+  </section>
+</div>
+
+<section class="log-panel" aria-labelledby="logTitle">
+  <div class="log-head">
+    <div>
+      <h2 id="logTitle">Transmission audit log</h2>
+      <div class="sub">Each run is recorded locally in this browser, including block-level encoding and correction details.</div>
+    </div>
+    <div class="log-actions">
+      <button class="secondary" id="exportJson" type="button">EXPORT JSON</button>
+      <button class="secondary" id="exportCsv" type="button">EXPORT CSV</button>
+      <button class="secondary" id="clearLogs" type="button">CLEAR LOGS</button>
+    </div>
+  </div>
+  <div class="log-meta" id="logCount">0 transmission(s) recorded</div>
+  <div id="logList"><div class="log-empty">No transmissions logged yet. Run a message to create the first audit record.</div></div>
+  <p class="small">Logs are saved in this browser using local storage. Export JSON for the complete audit trail or CSV for spreadsheet analysis. Clearing browser data may remove locally stored logs.</p>
+</section>
+</main>
+
+<script>
+"use strict";
+const G=[
+ [1,1,1,0,0,0,0],
+ [1,0,0,1,1,0,0],
+ [0,1,0,1,0,1,0],
+ [1,1,0,1,0,0,1]
+];
+// H is arranged so that its columns are the 7 distinct non-zero 3-bit syndromes.
+const H=[
+ [1,0,1,0,1,0,1],
+ [0,1,1,0,0,1,1],
+ [0,0,0,1,1,1,1]
+];
+const DATA=[2,4,5,6];
+const $=id=>document.getElementById(id);
+const bitsToString=a=>a.join("");
+const xorProduct=(row,vector)=>row.reduce((sum,v,i)=>sum^(v&vector[i]),0);
+const encode=data=>G[0].map((_,col)=>data.reduce((sum,bit,row)=>sum^(bit&G[row][col]),0));
+const syndrome=word=>H.map(row=>xorProduct(row,word));
+const syndromePosition=s=>{
+  if(s.every(v=>v===0)) return -1;
+  for(let col=0;col<7;col++) if(H.every((row,r)=>row[col]===s[r])) return col;
+  return -1;
+};
+const split=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,(i+1)*n));
+function textBits(text){
+  const bytes=new TextEncoder().encode(text),out=[];
+  for(const byte of bytes) for(let bit=7;bit>=0;bit--) out.push((byte>>bit)&1);
+  return out;
+}
+function bitsText(bits){
+  const bytes=[];
+  for(let i=0;i+7<bits.length;i+=8){
+    let value=0;for(let j=0;j<8;j++)value=(value<<1)|bits[i+j];
+    bytes.push(value);
+  }
+  return new TextDecoder("utf-8",{fatal:false}).decode(new Uint8Array(bytes));
+}
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+const LOG_STORAGE_KEY="hamming74_transmission_audit_v1";
+function readLogs(){
+  try{
+    const parsed=JSON.parse(localStorage.getItem(LOG_STORAGE_KEY)||"[]");
+    return Array.isArray(parsed)?parsed:[];
+  }catch(error){return [];}
+}
+function writeLogs(logs){
+  try{
+    localStorage.setItem(LOG_STORAGE_KEY,JSON.stringify(logs));
+    return true;
+  }catch(error){
+    alert("The transmission completed, but the browser could not save the audit log. Export the logs or free browser storage space.");
+    return false;
+  }
+}
+function downloadFile(filename,content,mime){
+  const blob=new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement("a");
+  anchor.href=url;anchor.download=filename;
+  document.body.appendChild(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderLogs(){
+  const logs=readLogs();
+  $("logCount").textContent=`${logs.length} transmission(s) recorded · newest first`;
+  if(!logs.length){
+    $("logList").innerHTML='<div class="log-empty">No transmissions logged yet. Run a message to create the first audit record.</div>';
+    return;
+  }
+  $("logList").innerHTML=logs.slice().reverse().map(log=>{
+    const status=log.recoveredMatchesOriginal?"MATCH":"MISMATCH";
+    const blocks=(log.blocks||[]).map(block=>`
+      <div class="log-block">
+        <strong>BLOCK ${String(block.blockNumber).padStart(2,"0")}</strong><br>
+        Data input: <code>${escapeHtml(block.dataBits)}</code> · Encoded: <code>${escapeHtml(block.encodedBits)}</code><br>
+        Channel flipped positions: <code>${escapeHtml((block.flippedPositions||[]).join(", ")||"none")}</code> · Received: <code>${escapeHtml(block.receivedBits)}</code><br>
+        Syndrome: <code>${escapeHtml(block.syndrome)}</code> · Decoder correction: <code>${block.decoderCorrectedPosition===null?"none":("bit "+block.decoderCorrectedPosition)}</code><br>
+        Corrected codeword: <code>${escapeHtml(block.correctedBits)}</code> · Recovered data: <code>${escapeHtml(block.recoveredDataBits)}</code>
+      </div>`).join("");
+    return `
+      <details class="log-entry">
+        <summary>
+          <span class="log-summary">
+            <span class="num">${escapeHtml(log.transmissionId)}</span>
+            <span>${escapeHtml(new Date(log.timestamp).toLocaleString())}</span>
+            <span>${log.channelErrorRatePercent}% noise</span>
+            <span>${log.totalChannelBitFlips} flip(s)</span>
+            <span class="log-status ${log.recoveredMatchesOriginal?"":"bad"}">${status}</span>
+          </span>
+          <span class="eyebrow">${log.blocks.length} BLOCK(S)</span>
+        </summary>
+        <div class="log-detail">
+          <div class="log-detail-grid">
+            <div><strong>ORIGINAL MESSAGE</strong><code>${escapeHtml(log.originalMessage)}</code></div>
+            <div><strong>RECEIVED MESSAGE</strong><code>${escapeHtml(log.receivedMessageBeforeCorrection)}</code></div>
+            <div><strong>RECOVERED MESSAGE</strong><code>${escapeHtml(log.recoveredMessage)}</code></div>
+            <div><strong>UTF-8 SOURCE LENGTH</strong><code>${log.originalUtf8BitLength} bit(s)</code></div>
+            <div><strong>PADDED DATA LENGTH</strong><code>${log.paddedDataBitLength} bit(s)</code></div>
+            <div><strong>DECODER-AFFECTED BLOCKS</strong><code>${log.blocksWithNonZeroSyndrome}</code></div>
+            <div><strong>ACTUAL CHANNEL FLIPS</strong><code>${log.totalChannelBitFlips}</code></div>
+            <div><strong>MULTI-FLIP BLOCKS</strong><code>${log.blocksWithMultipleChannelFlips}</code></div>
+            <div><strong>RECOVERY GUARANTEE</strong><code>${log.singleErrorGuaranteeApplicable?"Within single-error limit":"Beyond single-error limit"}</code></div>
+          </div>
+          <strong>BLOCK-BY-BLOCK TRACE</strong>
+          ${blocks}
+        </div>
+      </details>`;
+  }).join("");
+}
+function makeAuditRecord(original,sourceBits,paddedBits,records,receivedText,recoveredText,p){
+  const timestamp=new Date().toISOString();
+  const totalFlips=records.reduce((n,r)=>n+r.flips.length,0);
+  const multipleErrorBlocks=records.filter(r=>r.flips.length>1).length;
+  return {
+    transmissionId:"TX-"+timestamp.replace(/[-:.TZ]/g,"").slice(0,14)+"-"+Math.random().toString(36).slice(2,7).toUpperCase(),
+    timestamp,
+    channelErrorRatePercent:Number((p*100).toFixed(2)),
+    originalMessage:original,
+    originalUtf8BitLength:sourceBits.length,
+    paddedDataBitLength:paddedBits.length,
+    totalDataBlocks:records.length,
+    totalChannelBitFlips:totalFlips,
+    blocksWithNonZeroSyndrome:records.filter(r=>r.s.some(v=>v!==0)).length,
+    blocksWithMultipleChannelFlips:multipleErrorBlocks,
+    singleErrorGuaranteeApplicable:multipleErrorBlocks===0,
+    receivedMessageBeforeCorrection:receivedText,
+    recoveredMessage:recoveredText,
+    recoveredMatchesOriginal:original===recoveredText,
+    blocks:records.map(r=>({
+      blockNumber:r.index+1,
+      dataBits:bitsToString(r.data),
+      encodedBits:bitsToString(r.encoded),
+      flippedPositions:r.flips.slice(),
+      receivedBits:bitsToString(r.received),
+      syndrome:bitsToString(r.s),
+      decoderCorrectedPosition:r.errorIndex<0?null:r.errorIndex+1,
+      correctedBits:bitsToString(r.corrected),
+      recoveredDataBits:bitsToString(r.recovered)
+    }))
+  };
+}
+function run(){
+  const original=$("message").value;
+  const sourceBits=textBits(original);
+  if(!sourceBits.length){
+    $("result").innerHTML='<div class="empty">Enter a message before transmitting.</div>';
+    return;
+  }
+  const p=Number($("noise").value)/100;
+  const padded=sourceBits.slice();
+  while(padded.length%4)padded.push(0);
+  const dataBlocks=split(padded,4);
+  const records=dataBlocks.map((data,index)=>{
+    const encoded=encode(data);
+    const received=encoded.slice(),flips=[];
+    for(let i=0;i<7;i++) if(Math.random()<p){received[i]^=1;flips.push(i+1);}
+    const s=syndrome(received);
+    const errorIndex=syndromePosition(s);
+    const corrected=received.slice();
+    if(errorIndex>=0) corrected[errorIndex]^=1;
+    return {index,data,encoded,received,s,flips,errorIndex,corrected,recovered:DATA.map(i=>corrected[i])};
+  });
+  const before=records.flatMap(r=>DATA.map(i=>r.received[i])).slice(0,sourceBits.length);
+  const after=records.flatMap(r=>r.recovered).slice(0,sourceBits.length);
+  const receivedText=bitsText(before),recoveredText=bitsText(after);
+  const match=original===recoveredText;
+  const totalFlips=records.reduce((n,r)=>n+r.flips.length,0);
+  const correctedCount=records.filter(r=>r.errorIndex>=0).length;
+  const multiError=records.some(r=>r.flips.length>1);
+
+  $("result").innerHTML=`
+    <section class="outcome">
+      <div class="outcome-top"><span class="eyebrow">RECOVERED ORIGINAL MESSAGE</span><span class="status">${match?"✓ MATCH":"! MISMATCH"}</span></div>
+      <div class="recovered">${escapeHtml(recoveredText)}</div>
+    </section>
+
+    <div class="compare">
+      <div class="message-box"><div class="eyebrow">01 / ORIGINAL · SENDER</div><div class="message">${escapeHtml(original)}</div></div>
+      <div class="message-box"><div class="eyebrow">02 / RECEIVED · BEFORE CORRECTION</div><div class="message received">${escapeHtml(receivedText)}</div></div>
+    </div>
+
+    <section class="steps">
+      <div class="steps-head"><h2>How the message was recovered</h2><span class="eyebrow">RECEIVER</span></div>
+      <div class="step"><span class="num">01</span><span class="step-title">Encode each 4-bit message block</span><span class="step-value">c = mG (mod 2)</span></div>
+      <div class="step"><span class="num">02</span><span class="step-title">Check each received 7-bit block</span><span class="step-value">s = Hrᵀ (mod 2)</span></div>
+      <div class="step"><span class="num">03</span><span class="step-title">Use syndrome to locate the error and flip that bit</span><span class="step-value">${correctedCount} block(s) corrected</span></div>
+      <div class="step"><span class="num">04</span><span class="step-title">Extract data positions 3, 5, 6, 7 and rebuild text</span><span class="step-value">${match?"MESSAGE RESTORED":"CHECK RESULT"}</span></div>
+    </section>
+
+    <section class="blocks">
+      <div class="blocks-head"><h2>Bit correction trace</h2><span class="eyebrow">${records.length} BLOCK(S)</span></div>
+      ${records.map(r=>`
+        <div class="block">
+          <div class="block-name">BLOCK ${String(r.index+1).padStart(2,"0")} · SYNDROME ${bitsToString(r.s)} · ${r.errorIndex<0?"NO ERROR DETECTED":"BIT "+(r.errorIndex+1)+" CORRECTED"}</div>
+          <div class="bitrow">
+            <div class="bitcell"><span>Encoded</span><b>${bitsToString(r.encoded)}</b></div>
+            <div class="bitcell"><span>Received</span><b style="color:var(--amber)">${bitsToString(r.received)}</b></div>
+            <div class="bitcell"><span>Syndrome</span><b>${bitsToString(r.s)}</b></div>
+            <div class="bitcell"><span>Corrected</span><b style="color:var(--green)">${bitsToString(r.corrected)}</b></div>
+            <div class="bitcell"><span>Data bits</span><b>${bitsToString(r.recovered)}</b></div>
+          </div>
+        </div>`).join("")}
+    </section>
+
+    <details class="math">
+      <summary><span>Linear algebra used in decoding</span><span>＋</span></summary>
+      <div class="math-content">
+        All operations are over GF(2): addition is XOR and multiplication is AND.
+        <div class="formula">c = mG  (mod 2)</div>
+        <div class="matrices">
+          <div><div class="matrix-title">GENERATOR MATRIX G</div><div class="matrix">[1 1 1 0 0 0 0]
+[1 0 0 1 1 0 0]
+[0 1 0 1 0 1 0]
+[1 1 0 1 0 0 1]</div></div>
+          <div><div class="matrix-title">PARITY-CHECK MATRIX H</div><div class="matrix">[1 0 1 0 1 0 1]
+[0 1 1 0 0 1 1]
+[0 0 0 1 1 1 1]</div></div>
+        </div>
+        <div class="formula">s = Hrᵀ  (mod 2)</div>
+        If s = 000, no error is detected. Otherwise, the syndrome matches a column of H; that column identifies the bit position to flip. The corrected codeword is then read at positions 3, 5, 6 and 7.
+        <p class="warning" style="margin-top:10px">Hamming (7,4) guarantees correction of one flipped bit per 7-bit block. If two or more bits flip in the same block, the syndrome may point to an incorrect bit; exact recovery is therefore not guaranteed in that case.</p>
+      </div>
+    </details>
+    <p class="warning">${totalFlips} channel bit flip(s) occurred across ${records.length} block(s). ${multiError?"At least one block had multiple flips, beyond the code's single-error correction guarantee.":"No block had more than one flipped bit."}</p>
+  `;
+
+  const auditRecord=makeAuditRecord(original,sourceBits,padded,records,receivedText,recoveredText,p);
+  const existingLogs=readLogs();
+  existingLogs.push(auditRecord);
+  writeLogs(existingLogs);
+  renderLogs();
+}
+$("noise").addEventListener("input",()=>{$("noiseValue").textContent=$("noise").value+"%"});
+$("send").addEventListener("click",run);
+
+$("message").addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")run()});
+$("exportJson").addEventListener("click",()=>{
+  const logs=readLogs();
+  if(!logs.length){alert("There are no transmission logs to export yet.");return;}
+  downloadFile("hamming74-transmission-logs.json",JSON.stringify(logs,null,2),"application/json");
+});
+$("exportCsv").addEventListener("click",()=>{
+  const logs=readLogs();
+  if(!logs.length){alert("There are no transmission logs to export yet.");return;}
+  const columns=["transmissionId","timestamp","channelErrorRatePercent","originalMessage","receivedMessageBeforeCorrection","recoveredMessage","recoveredMatchesOriginal","originalUtf8BitLength","totalDataBlocks","totalChannelBitFlips","blocksWithNonZeroSyndrome","blocksWithMultipleChannelFlips","singleErrorGuaranteeApplicable"];
+  const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+  const rows=[columns.join(",")].concat(logs.map(log=>columns.map(key=>quote(log[key])).join(",")));
+  downloadFile("hamming74-transmission-summary.csv",rows.join("\r\n"),"text/csv;charset=utf-8");
+});
+$("clearLogs").addEventListener("click",()=>{
+  if(!readLogs().length)return;
+  if(confirm("Permanently clear all locally saved transmission logs?")){
+    localStorage.removeItem(LOG_STORAGE_KEY);
+    renderLogs();
+  }
+});
+renderLogs();
+run();
+</script>
+</body>
+</html>

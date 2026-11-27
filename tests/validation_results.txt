@@ -1,0 +1,22 @@
+Hamming (7,4) Message Recovery Simulator — Unit Test & Mathematical Validation Results
+=======================================================================================
+Command: python -m unittest discover -s tests -v
+Exhaustive Verification Scope:
+- All 16 valid 4-bit data blocks verified for Hc^T = 0 (mod 2)
+- All 16 x 7 = 112 single-bit error cases verified for syndrome identification and recovery
+- Data structures (BitVector, GF2Matrix, SyndromeLookupTable, TransmissionAuditLog) verified
+
+Execution Log:
+test_all_codewords_have_zero_syndrome (test_hamming.Hamming74Tests) ... ok
+test_all_single_bit_errors_are_corrected (test_hamming.Hamming74Tests) ... ok
+test_audit_log_structure (test_hamming.Hamming74Tests) ... ok
+test_ds_structures_match_math_engine (test_hamming.Hamming74Tests) ... ok
+test_invalid_error_rate_rejected (test_hamming.Hamming74Tests) ... ok
+test_no_error (test_hamming.Hamming74Tests) ... ok
+test_seeded_transmission_is_repeatable (test_hamming.Hamming74Tests) ... ok
+test_text_recovery_with_zero_noise (test_hamming.Hamming74Tests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.009s
+
+OK
